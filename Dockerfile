@@ -63,8 +63,7 @@ RUN --mount=type=bind,from=builder,source=/wheels,target=/wheels \
 
 WORKDIR /opt/PALNet
 COPY . /opt/PALNet
-# test.py imports "sscMetrics" but the file is SscMetrics.py (this only works on
-# a file system that ignores case).
+# test.py imports "sscMetrics" but the file is SscMetrics.py.
 RUN ln -s SscMetrics.py sscMetrics.py \
  && useradd --create-home --uid 1001 demo
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
