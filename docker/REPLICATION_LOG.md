@@ -94,7 +94,7 @@ Percent; NYUCAD, 654 images.
   in images without the class do not count. SSCNet adds TP, FP and FN over the whole test set.
 - *Completion.* `test.py` counts surface and occluded voxels; SSCNet counts only occluded ones. Both average per image.
 - *Evaluated voxels.* The authors' TSDF selects a somewhat different set of voxels from SSCNet's `_vol_d4.mat` files (overlap 0.52 to 0.93
-  in ten images checked). The labels are identical in those ten images.
+  in ten images checked). The labels are identical in those ten images (in all: 542 of 654).
 - *Ignored label.* Surface voxels with label 255 (8 per image on average) are not ignored: they count as empty ground truth. The effect is
   0.02 points of mIoU.
 
@@ -104,6 +104,9 @@ computes with the other rule. Which rule the other methods of the table used was
 SSCNet's volume files ("SSCNet rules"), with completion on the occluded voxels of the authors' TSDF: IoU 74.86, mIoU 45.11.
 
 ## How to reproduce
+
+The commands below use the first version of the image, which needs a GPU supported by CUDA 9.0. The version in this branch is started in the
+same way and also runs on the CPU.
 
 ```
 git clone -b osrr-replication https://github.com/OpenSourceRoboticsRepos/UniLauX__PALNet.git
@@ -132,6 +135,31 @@ several seconds.
 - The speed in Table VI was not measured, because the machine was shared.
 - The row "SSCNet's rules and files" was computed with a script outside the repository and SSCNet's `eval/NYUCADtest` files (300 MB), which the demo does not download.
 - On a GPU, CUDA 9.0 supports cards up to the Volta generation. Tested on Pascal only. On newer cards, or without a GPU, the demo runs
-  `test.py` on the CPU (see "Test of this branch"); this needs about 12 GB of memory.
+  `test.py` on the CPU (see "Test of this branch"); this needs about 13 GB of memory.
 - Review: all numbers of the `test.py` row were computed again from the saved predictions with separate code (identical to two decimals), and the final image gave the same numbers again on the 25 images.
 - The full test set was run through the network once. The 25-image run repeats part of it with the same result.
+
+## Test of this branch
+
+Done on 2026-12-25 on a second computer with a fresh clone of this branch. Its GPU is an RTX 3090 (Ampere), which CUDA 9.0 does not support,
+so **the network ran on the CPU there. The GPU results in this log come only from the first computer (Quadro P3000).**
+
+- **Changes to the Docker files since the first replication:** `docker/device.py` is new. It asks the driver for the compute capability of the GPU,
+  and up to 7.x the GPU is used as before. Otherwise it prints the reason and replaces the `.cuda()` calls, so that the unchanged `test.py` runs on
+  the CPU. `DEVICE=gpu` stops with a message instead. `EVERY=27` selects 25 images. The PyTorch file is downloaded once instead of twice, because the
+  first build here stopped with a network timeout.
+- **All 654 images on the CPU** (2 cores, 3 h 39 min on a shared machine, 13 GB of memory at most): every number of `test.py` is equal to the GPU row
+  above to two decimals, and all criteria are met (`RESULT: PASS`).
+- **25 images on the CPU** (`EVERY=27`, 6.5 minutes): completion 87.97 / 93.03 / 82.30, mIoU 51.13, own script the same. The demo compares later
+  runs of this subset with these values. They are not comparable with the paper.
+- **Metrics, computed again with separate code** from the 654 saved CPU predictions: per image 46.62, summed over the test set 45.11; on SSCNet's label
+  and volume files 46.44 and 44.66, completion 86.70 / 91.76 / 80.40. This agrees with the table above.
+- **The same metric file is in the later repository** https://github.com/waterljwant/SSC of Jie Li, which also has DDRNet and AICNet. The
+  README of VVNet says that its output is made for SSCNet's evaluation script. The paper only says that the IoU "is calculated for each category and
+  then it is averaged over all the classes", which fits both rules.
+- **Python 3:** with its rule for `/`, `_downsample_label` gives 0, 0 and 33 occupied voxels in three images instead of 6340, 6793 and 11669.
+- **Data:** in 20 images, the depth, the labels, the pixel-to-voxel index and the TSDF made by `docker/fetch_data.py` equal the authors' arrays.
+- **Checkpoint:** the released file loads directly if `test.py` removes `module.` from the names (222,960 parameters).
+- **Not tested:** the GPU path was not run again after these changes. The check of the GPU generation was tested only with simulated values
+  (6.1 and 7.0: GPU; 8.6: CPU, or a stop with `DEVICE=gpu`), because the RTX 3090 was in use by other work. The CPU runs above were started
+  without `--gpus`.

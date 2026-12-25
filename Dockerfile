@@ -23,7 +23,7 @@
 # GPU: CUDA 9.0 supports cards up to the Volta generation; tested on a Pascal
 # card. Newer cards (RTX 30 series and later) cannot be used. The demo then runs
 # test.py on the CPU (docker/device.py), with the same command. This needs about
-# 12 GB of memory and 14 to 17 s per image with 2 cores. A short test on the CPU
+# 13 GB of memory and 14 to 20 s per image with 2 cores. A short test on the CPU
 # with 25 images (OMP_NUM_THREADS: number of cores to use):
 #   docker run --rm --init --shm-size=2g -e DEVICE=cpu -e EVERY=27 \
 #     -e OMP_NUM_THREADS=4 -v "$PWD/data:/data:ro" palnet:demo
